@@ -11,6 +11,13 @@ physical inputs (HDMI 1-3, AV), AirPlay settings and Settings.
   `settings put secure enabled_accessibility_services com.nathan.tvhome/com.nathan.tvhome.HomeGuardService`
   and `settings put secure accessibility_enabled 1`.
 
+Settings tile opens `com.amazon.tv.launcher/.ui.MainSettingsActivity` directly: the normal
+Settings intent goes through Amazon's home activity, which the redirect would bounce.
+**Hold Select on the Settings tile** to switch ADB on and open Developer Options (needs
+`pm grant com.nathan.tvhome android.permission.WRITE_SECURE_SETTINGS`, already granted). Fire OS
+turns ADB off at every restart, and clears the accessibility service too; `BootReceiver` turns
+the service back on.
+
 Build and install (needs ADB Debugging on the TV): `./build.sh install`. Toolchain lives in
 `~/.local/share/{jdk17,android-sdk,android-platform-tools}`. Keep `keystore/` - a new key
 means uninstalling before the TV accepts an update.

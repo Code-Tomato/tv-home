@@ -54,6 +54,7 @@ public class HomeActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        GuardEnabler.ensure(this);
         // Inputs are re-read every time, so renamed or newly detected inputs show up.
         populateInputs();
         restoreFocus();
@@ -89,7 +90,14 @@ public class HomeActivity extends Activity {
         content.addView(sectionLabel("System"));
         LinearLayout systemRow = row();
         systemRow.addView(tile("airplay", "AirPlay", "Settings", R.drawable.ic_airplay, this::openAirPlay));
-        systemRow.addView(tile("settings", "Settings", null, R.drawable.ic_settings, this::openSettings));
+        View settingsTile = tile("settings", "Settings", null, R.drawable.ic_settings, this::openSettings);
+        // Escape hatch: hold Select on Settings to switch ADB on and open Developer Options.
+        // Fire OS switches ADB off at every restart, and without it nobody can fix this app.
+        settingsTile.setOnLongClickListener(v -> {
+            enableAdb();
+            return true;
+        });
+        systemRow.addView(settingsTile);
         content.addView(systemRow);
 
         return root;
@@ -303,9 +311,27 @@ public class HomeActivity extends Activity {
     }
 
     private void openSettings() {
+        // Settings.ACTION_SETTINGS goes through Amazon's home screen first, which the Home
+        // redirect would bounce. Amazon's main Settings screen can be opened directly.
+        Intent direct = new Intent().setComponent(new ComponentName(
+                "com.amazon.tv.launcher", "com.amazon.tv.launcher.ui.MainSettingsActivity"));
+        if (tryStart(direct)) return;
+        HomeGuardService.pauseRedirect(10_000);
         if (!tryStart(new Intent(Settings.ACTION_SETTINGS))) {
             Toast.makeText(this, "Couldn't open Settings", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void enableAdb() {
+        try {
+            Settings.Global.putInt(getContentResolver(), Settings.Global.ADB_ENABLED, 1);
+            Toast.makeText(this, "ADB Debugging is on", Toast.LENGTH_LONG).show();
+        } catch (SecurityException e) {
+            Toast.makeText(this, "Turn on ADB Debugging in Developer Options",
+                    Toast.LENGTH_LONG).show();
+        }
+        HomeGuardService.pauseRedirect(10_000);
+        tryStart(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS));
     }
 
     private boolean tryStart(Intent i) {
