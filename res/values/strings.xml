@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Home</string>
+    <string name="guard_label">Home button redirect</string>
+    <string name="guard_description">Opens this home screen instead of Amazon\'s when you press Home. It only watches for Amazon\'s home screen and reads nothing else.</string>
+</resources>
